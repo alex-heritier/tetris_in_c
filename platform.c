@@ -1,4 +1,4 @@
-#include "graphics.h"
+#include "platform.h"
 
 #include <stdio.h>
 #include <raylib.h>
@@ -43,7 +43,7 @@ static void draw_single_block(int col, int row, Color color) {
 }
 
 static void draw_stack(const Game* game) {
-  for (int i = 0; i < sizeof(game->grid); ++i) {
+  for (unsigned int i = 0; i < sizeof(game->grid); ++i) {
     int x = i / ROWS;
     int y = i % ROWS;
     if (game->grid[x][y] == 0) continue;
@@ -53,13 +53,12 @@ static void draw_stack(const Game* game) {
 }
 
 static void draw_side_menu(const Game* game) {
-  char buffer[32];
-
   // Draw active piece coordinates
+  char buffer[32];
   snprintf(buffer, sizeof(buffer), "(%d, %d)", game->active_piece.x, game->active_piece.y);
   DrawText(buffer, GAME_WIDTH + 10, 10, 40, BLACK);
 
-  // Draw game.score
+  // Draw game score
   snprintf(buffer, sizeof(buffer), "Score: %u", game->score);
   DrawText(buffer, GAME_WIDTH + 10, 60, 40, BLACK);
 }
@@ -73,7 +72,7 @@ static void draw_active_piece(const Game *game) {
   }
 }
 
-void draw_state_playing(const Game *game) {
+static void draw_state_playing(const Game *game) {
   draw_ui();
 
   draw_stack(game);
@@ -83,13 +82,43 @@ void draw_state_playing(const Game *game) {
   draw_side_menu(game);
 }
 
-void draw_state_gameover(const Game *game) {
+static void draw_state_gameover(const Game *game) {
+  draw_ui();
+  draw_stack(game);
+  draw_side_menu(game);
+
+  // Draw blocks filling up from the bottom based on anim percentage v1
+  /*
+     float anim_completion_percentage = game->time_since_gameover / GAMEOVER_ANIMATION_DURATION;
+     if (anim_completion_percentage > 1)
+     anim_completion_percentage = 1;
+     int max_y = anim_completion_percentage * DISPLAY_ROWS;
+     for (int y = 0; y < max_y; ++y)
+     for (int x = 0; x < COLS; ++x)
+     draw_single_block(x, y, BLUE);
+     */
+
+  // Draw blocks filling up from the bottom based on anim percentage v2
+  float anim_completion_percentage = game->time_since_gameover / GAMEOVER_ANIMATION_DURATION;
+  if (anim_completion_percentage > 1)
+    anim_completion_percentage = 1;
+  int max_block = anim_completion_percentage * DISPLAY_ROWS * COLS;
+  for (int i = 0; i < max_block; ++i)
+    draw_single_block(i % COLS, i / COLS, BLUE);
+
+  DrawRectangle(
+      WINDOW_WIDTH / 4 - 40,
+      WINDOW_HEIGHT / 2 - 10,
+      230,
+      60,
+      RAYWHITE);
+
   char buffer[64];
-  snprintf(buffer, sizeof(buffer), "You Have Lost");
-  DrawText(buffer, WINDOW_WIDTH / 3, WINDOW_HEIGHT / 2, 40, BLACK);
+  snprintf(buffer, sizeof(buffer), "Game Over");
+  DrawText(buffer, WINDOW_WIDTH / 4 - 30, WINDOW_HEIGHT / 2, 40, BLACK);
 }
 
-void graphics_draw(const Game *game) {
+void platform_draw(const Game *game) {
   BeginDrawing();
   {
     ClearBackground(RAYWHITE);
@@ -106,7 +135,7 @@ void graphics_draw(const Game *game) {
   EndDrawing();
 }
 
-controls graphics_controls_get() {
+controls platform_controls_get() {
   controls c = {0};
 
   // Track player left/right controls
@@ -117,25 +146,30 @@ controls graphics_controls_get() {
   // Track player rotation controls
   if (IsKeyPressed(KEY_R) || IsKeyPressed(KEY_UP)) c.is_rotating = 1;
 
+  // Track instant down controls
+  if (IsKeyPressed(KEY_SPACE)) c.instant_down = 1;
+
   // Track player speedup controls
   if (IsKeyDown(KEY_DOWN)) c.is_speedup = 1;
+
+  if (IsKeyPressed(KEY_ENTER)) c.restart = 1;
 
   return c;
 }
 
-void graphics_init() {
+void platform_init() {
   InitWindow(WINDOW_WIDTH, WINDOW_HEIGHT, "raylib tetris");
-  SetTargetFPS(30);
+  SetTargetFPS(FPS);
 }
 
-int graphics_should_close() {
+int platform_should_close() {
   return WindowShouldClose();
 }
 
-float graphics_frametime() {
+float platform_frametime() {
   return GetFrameTime();
 }
 
-void graphics_close() {
+void platform_close() {
   CloseWindow();
 }

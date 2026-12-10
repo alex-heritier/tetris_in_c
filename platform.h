@@ -8,14 +8,13 @@
 
 #define GAME_HEIGHT WINDOW_HEIGHT
 #define GAME_WIDTH (WINDOW_WIDTH - SIDE_MENU_WIDTH)
-#define DISPLAY_ROWS (ROWS - 4)
 
 #define DRAW_GRID_LINES
 #undef DRAW_GRID_LINES
 
-void      graphics_init();
-controls  graphics_controls_get();
-void      graphics_draw(const Game* game);
-int       graphics_should_close();
-float     graphics_frametime();
-void      graphics_close();
+void      platform_init();
+controls  platform_controls_get();
+void      platform_draw(const Game* game);
+int       platform_should_close();
+float     platform_frametime();
+void      platform_close();

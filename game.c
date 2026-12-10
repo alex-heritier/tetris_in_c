@@ -140,8 +140,6 @@ static const unsigned char shapes[7][4][16] = {
   },
 };
 
-#define DISPLAY_ROWS 20
-
 const unsigned char *get_shape(int shape, int rotation) {
   assert(shape >= 0 && shape < 7);
   assert(rotation >= 0 && rotation < 4);
@@ -165,6 +163,7 @@ Game game_create() {
     .score = 0,
     .state = PLAYING,
     .active_piece = tetronimo_create(),
+    .time_since_gameover = 0,
   };
 }
 
@@ -270,14 +269,9 @@ static void rotate_active_piece(Game *game) {
   game->active_piece = candidate;
 }
 
-static void respond_to_controls(Game *game, controls ctrls) {
-  if (ctrls.is_rotating != 0)
-    rotate_active_piece(game);
-
-  move_active_piece(game, ctrls.movement, 0);
-}
-
 static void update_tick(Game *game) {
+  if (game->state == GAME_OVER) return;
+
   if (!move_active_piece(game, 0, -1))
     land_active_piece(game);
 
@@ -289,20 +283,50 @@ static void update_tick(Game *game) {
   }
 }
 
-void game_update_tick(Game *game, float dt, controls ctrls) {
-  static float wtimer = 0;
+static void run_tick(Game *game, controls ctrls, unsigned int tick, float dt) {
+  const int fall_freq = 20;
+  const int move_freq = 4;
 
-  wtimer += dt;
+  switch (game->state) {
+    case PLAYING:
 
-  if (game->state == GAME_OVER) return;
+      if (tick % (fall_freq / (ctrls.is_speedup ? 4 : 1)) == 0)
+        update_tick(game);
 
-  respond_to_controls(game, ctrls);
+      if (tick % move_freq == 0)
+        move_active_piece(game, ctrls.movement, 0);
 
-  // Handle update tick
-  float interval = TICK_INTERVAL / (ctrls.is_speedup ? 4 : 1);
-  if (wtimer >= interval) {
-    update_tick(game);
+      break;
 
-    wtimer -= interval;
+    case GAME_OVER:
+
+      if (ctrls.restart && game->time_since_gameover >= GAMEOVER_ANIMATION_DURATION)
+        *game = game_create();
+
+      game->time_since_gameover += dt;
+
+      break;
   }
+}
+
+void game_update(Game *game, float dt, controls ctrls) {
+  static int tick = 0;
+  static float accumulator = 0;
+
+  if (ctrls.is_rotating)
+    rotate_active_piece(game);
+
+  if (ctrls.instant_down)
+    while (move_active_piece(game, 0, -1)) {}
+
+  const float HZ = (1.0 / TICK_HZ);
+
+  while (accumulator >= HZ) {
+    run_tick(game, ctrls, tick, HZ);
+    tick++;
+    tick = tick % TICK_HZ;
+    accumulator -= HZ;
+  }
+
+  accumulator += dt;
 }

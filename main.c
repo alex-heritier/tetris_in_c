@@ -3,22 +3,22 @@
 #include <string.h>
 
 #include "game.h"
-#include "graphics.h"
+#include "platform.h"
 
 int main() {
   printf("Tetris\n");
 
   Game game = game_create();
 
-  graphics_init();
+  platform_init();
 
-  while (!graphics_should_close()) {
-    float dt = graphics_frametime();
-    const controls ctrls = graphics_controls_get();
+  while (!platform_should_close()) {
+    float dt = platform_frametime();
+    const controls ctrls = platform_controls_get();
 
-    game_update_tick(&game, dt, ctrls);
-    graphics_draw(&game);
+    game_update(&game, dt, ctrls);
+    platform_draw(&game);
   }
 
-  graphics_close();
+  platform_close();
 }

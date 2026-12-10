@@ -1,13 +1,33 @@
-SRC := $(wildcard *.c)
-OBJ := $(SRC:.c=.o)
+CC = cc
+SRCS := $(wildcard *.c)
+OBJS := $(SRCS:.c=.o)
+DEPS := $(OBJS:.o=.d)
+TARGET = tetris
 
-CFLAGS = -Wall -fsanitize=address,undefined
-RAYLIB := $(shell pkg-config --libs --cflags raylib) 
+# Compiler flags (-MMD -MP tracks .h file changes)
+CFLAGS = -Wall -Wextra -fsanitize=address,undefined -MMD -MP
+RAYLIB_CFLAGS := $(shell pkg-config --cflags raylib)
+RAYLIB_LIBS   := $(shell pkg-config --libs raylib)
 
-.PHONY: run
+.PHONY: all run clean
 
-run:
-	cc ${CFLAGS} ${SRC} ${RAYLIB} -o tetris && ./tetris
+all: $(TARGET)
 
+# Linking step
+$(TARGET): $(OBJS)
+	$(CC) $(CFLAGS) -o $@ $^ $(RAYLIB_LIBS)
+
+# Compilation step
 %.o: %.c
-	cc $(CFLAGS) -c $< -o $@
+	$(CC) $(CFLAGS) $(RAYLIB_CFLAGS) -c $< -o $@
+
+# Build and run the game
+run: $(TARGET)
+	./$(TARGET)
+
+# Clean up build artifacts
+clean:
+	rm -f $(OBJS) $(DEPS) $(TARGET)
+
+# Include auto-generated header dependencies
+-include $(DEPS)
